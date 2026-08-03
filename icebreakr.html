@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ICEBREAKR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0710;
+    --ink:#f6f1ff;
+    --muted:#9a90b5;
+    --line:rgba(246,241,255,.12);
+    --accent:#ff3d6e;      /* set per card */
+    --accent2:#ff9e3d;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:'Inter',system-ui,sans-serif;color:var(--ink);
+    background:
+      radial-gradient(90% 60% at 15% 0%, rgba(169,123,255,.20), transparent 60%),
+      radial-gradient(90% 60% at 100% 100%, rgba(46,230,214,.14), transparent 55%),
+      var(--bg);
+    min-height:100dvh;display:flex;flex-direction:column;
+    align-items:center;justify-content:space-between;
+    padding:26px 20px calc(22px + env(safe-area-inset-bottom));
+    overflow:hidden;
+  }
+  /* pulsing accent glow behind the card */
+  .aura{
+    position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:radial-gradient(45% 38% at 50% 44%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%);
+    opacity:.55;transition:background .5s ease;
+    animation:pulse 5s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:.42}50%{opacity:.62}}
+
+  header{width:100%;max-width:560px;display:flex;align-items:center;justify-content:space-between;z-index:2}
+  .logo{font-family:'Syne',sans-serif;font-weight:800;font-size:22px;letter-spacing:.02em;
+    background:linear-gradient(92deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;transition:--accent .4s}
+  .logo .spark{-webkit-text-fill-color:var(--accent);}
+  .count{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600}
+
+  main{flex:1;width:100%;max-width:560px;display:flex;flex-direction:column;justify-content:center;z-index:2;gap:20px}
+
+  .card{
+    position:relative;width:100%;aspect-ratio:5/6;max-height:60vh;
+    border-radius:28px;padding:26px;cursor:pointer;user-select:none;
+    background:linear-gradient(170deg, rgba(255,255,255,.09), rgba(255,255,255,.03));
+    border:1px solid var(--line);
+    box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 30%, transparent),
+               0 24px 60px color-mix(in srgb,var(--accent) 24%, transparent),
+               inset 0 1px 0 rgba(255,255,255,.10);
+    display:flex;flex-direction:column;
+    transition:box-shadow .5s ease, transform .12s ease;
+    overflow:hidden;
+  }
+  .card:active{transform:scale(.985)}
+  .card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;
+    background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 75%,transparent),transparent 55%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+
+  .tag{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;
+    font-family:'Syne',sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:#100a16;background:var(--accent);padding:7px 13px;border-radius:100px}
+  .prompt{
+    flex:1;display:flex;align-items:center;
+    font-family:'Syne',sans-serif;font-weight:700;
+    font-size:clamp(26px,7.4vw,42px);line-height:1.12;letter-spacing:-.01em;
+    padding:14px 2px;
+  }
+  .hint{font-size:12.5px;color:var(--muted);letter-spacing:.04em;display:flex;align-items:center;gap:7px}
+  .hint .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 2.4s ease-in-out infinite}
+
+  .swap{transition:opacity .16s ease, transform .16s ease}
+  .swap.out{opacity:0;transform:translateY(10px) scale(.98)}
+
+  /* controls */
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;font-size:13px;font-weight:600;color:var(--ink);
+    background:rgba(255,255,255,.06);border:1px solid var(--line);
+    padding:9px 14px;border-radius:100px;cursor:pointer;white-space:nowrap;transition:.2s}
+  .chip:hover{background:rgba(255,255,255,.11)}
+  .chip.on{color:#100a16;border-color:transparent}
+
+  .next{width:100%;max-width:560px;z-index:2;
+    font-family:'Syne',sans-serif;font-weight:800;font-size:17px;letter-spacing:.04em;
+    color:#100a16;background:linear-gradient(92deg,var(--accent),var(--accent2));
+    border:none;border-radius:100px;padding:17px;cursor:pointer;
+    box-shadow:0 12px 30px color-mix(in srgb,var(--accent) 34%, transparent);
+    transition:transform .12s ease, filter .2s;margin-top:14px}
+  .next:hover{filter:brightness(1.06)}
+  .next:active{transform:scale(.98)}
+
+  @media (prefers-reduced-motion: reduce){
+    .aura,.hint .dot{animation:none}
+    .swap{transition:none}
+  }
+</style>
+</head>
+<body>
+  <div class="aura" id="aura" aria-hidden="true"></div>
+
+  <header>
+    <div class="logo">ICEBREAKR <span class="spark">✷</span></div>
+    <div class="count" id="count">tap to start</div>
+  </header>
+
+  <main>
+    <div class="card" id="card" role="button" tabindex="0" aria-label="Draw next card">
+      <span class="tag swap" id="tag">READY?</span>
+      <div class="prompt swap" id="prompt">Tap the card to draw. Pass the phone around and go.</div>
+      <div class="hint"><span class="dot"></span><span id="hint">tap card · swipe · or hit next</span></div>
+    </div>
+
+    <div class="chips" id="chips"></div>
+  </main>
+
+  <button class="next" id="next">NEXT CARD →</button>
+
+<script>
+  const CATS = [
+    { id:'all',  label:'🔀 Shuffle',    color:'#ff3d6e', color2:'#ff9e3d' },
+    { id:'hot',  label:'🔥 Hot Takes',  color:'#ff3d6e', color2:'#ff7aa0',
+      items:[
+        "Cereal is a soup. Discuss.",
+        "Texting back just \u201ck\u201d is a hostile act.",
+        "Pineapple absolutely belongs on pizza.",
+        "A hot dog is a taco, not a sandwich.",
+        "Morning people can't be fully trusted.",
+        "Ranch goes on literally everything.",
+        "Group projects should be illegal.",
+        "Fast-food fries beat any restaurant's fries.",
+        "The book is always better than the movie.",
+        "Winter > summer, no contest.",
+        "Reply-all is a crime against humanity.",
+        "Everyone secretly loves at least one cringe song.",
+        "Voice memos are better than phone calls.",
+        "Sleeping in is a legit personality trait.",
+        "Long-distance can actually work if you're not lazy.",
+        "Beach vacations are lowkey overrated.",
+        "Aux cord is a position of great responsibility.",
+        "Pens are objectively superior to pencils.",
+        "Showering at night beats showering in the morning.",
+        "Breakfast food tastes way better at night.",
+        "Toilet paper goes over, never under. Non-negotiable.",
+        "Playing music out loud in public with no headphones is a felony.",
+        "Crocs are unironically elite footwear.",
+        "A burrito is better than any sandwich, period.",
+        "New Year's Eve is the most overrated night of the year.",
+        "Milk before cereal is unhinged behavior.",
+        "There is no wrong time to eat tacos.",
+        "Standing at concerts beats sitting, every time.",
+        "Leftover pizza is better cold than reheated.",
+        "Autumn is the best season and it's not close.",
+        "'haha' and 'lol' mean completely different things.",
+        "Ketchup does not belong in the fridge.",
+        "The middle seat gets both armrests. It's the law.",
+        "Sparkling water is just spicy water, and it rules.",
+        "Skipping songs on someone else's aux is disrespectful.",
+        "Reality TV is genuinely elite entertainment."
+      ]},
+    { id:'wyr',  label:'🤔 Would You Rather', color:'#2ee6d6', color2:'#57c6e8',
+      items:[
+        "teleport anywhere\u2026 or never need sleep?",
+        "always be 10 min early\u2026 or 20 min late?",
+        "fight one horse-sized duck\u2026 or 100 duck-sized horses?",
+        "have unlimited money\u2026 or unlimited time?",
+        "quit social media forever\u2026 or quit shows & movies forever?",
+        "be famous\u2026 or be rich but totally unknown?",
+        "read minds\u2026 or turn invisible?",
+        "only whisper\u2026 or only shout, for life?",
+        "have a rewind button\u2026 or a pause button for life?",
+        "be the funniest\u2026 or the smartest in every room?",
+        "free flights forever\u2026 or free food forever?",
+        "sing instead of talk\u2026 or dance everywhere you walk?",
+        "know how you die\u2026 or when you die?",
+        "relive your best day\u2026 or skip to a great one next year?",
+        "never lose your keys again\u2026 or never lose your phone again?",
+        "speak every language\u2026 or play every instrument?",
+        "always know when someone's lying\u2026 or always get away with your own?",
+        "never feel physical pain\u2026 or never feel embarrassed?",
+        "talk to animals\u2026 or speak every human language?",
+        "restart this year\u2026 or skip five years ahead?",
+        "have a personal chef\u2026 or a personal driver?",
+        "control fire\u2026 or control water?",
+        "front-row seats to any concert forever\u2026 or any game forever?",
+        "have a photographic memory\u2026 or a perfect sense of direction?",
+        "win the lottery tomorrow\u2026 or land your dream job tomorrow?",
+        "unlimited free coffee\u2026 or unlimited free tacos?",
+        "pause time\u2026 or rewind ten seconds whenever?",
+        "always find parking instantly\u2026 or never hit a red light again?",
+        "never get sick again\u2026 or never feel tired again?",
+        "teleport only to places you've been\u2026 or fly slowly anywhere new?",
+        "always know the perfect thing to say\u2026 or always know when to stay quiet?",
+        "be 10% funnier\u2026 or 10% more attractive?",
+        "have a mute button for anyone\u2026 or a rewind on any conversation?"
+      ]},
+    { id:'tot',  label:'⚡ This or That', color:'#b6ff3d', color2:'#7ce86a',
+      items:[
+        "Beach or mountains?",
+        "Coffee or tea?",
+        "Text or call?",
+        "Night out or night in?",
+        "Sweet or savory?",
+        "Cats or dogs?",
+        "Aisle or window?",
+        "Early bird or night owl?",
+        "Books or movies?",
+        "Sneakers or boots?",
+        "Pancakes or waffles?",
+        "City or countryside?",
+        "Tattoos or no tattoos?",
+        "Playlist or radio roulette?",
+        "Front row or back row?",
+        "Pizza or tacos?",
+        "Roller coasters or lazy rivers?",
+        "Comedy or horror?",
+        "Ocean or pool?",
+        "Plan everything or wing it?",
+        "Loud party or chill hangout?",
+        "Throwbacks or new releases?",
+        "Fries or onion rings?",
+        "Save it or spend it?",
+        "Crunchy or chewy?",
+        "Hoodie or jacket?",
+        "Sunrise or sunset?",
+        "Spicy or mild?",
+        "Road trip or flight?",
+        "Big party or small dinner?",
+        "Dark mode or light mode?",
+        "Chocolate or vanilla?",
+        "Group chat or one-on-one?"
+      ]},
+    { id:'deep', label:'💭 Get Real', color:'#a97bff', color2:'#c9a7ff',
+      items:[
+        "What's something you changed your mind about lately?",
+        "What tiny thing instantly makes your day better?",
+        "What were you weirdly obsessed with as a kid?",
+        "Best advice you've actually used?",
+        "Where would you move tomorrow if you could?",
+        "What's something you're lowkey proud of?",
+        "Who do you wish you talked to more?",
+        "A fear you've mostly gotten over?",
+        "What do you want to get better at this year?",
+        "If money didn't matter, how would you spend your time?",
+        "A moment you'd relive exactly as it happened?",
+        "What do people get wrong about you at first?",
+        "What song is on repeat for you right now?",
+        "What's a hill you'll die on?",
+        "What's the last thing that genuinely made you laugh?",
+        "What's a compliment you still think about?",
+        "What's something you want to do before you turn 30?",
+        "Who's had the biggest influence on who you are?",
+        "What's a risk that actually paid off for you?",
+        "What would your younger self be surprised you're doing now?",
+        "What's a memory that always makes you smile?",
+        "What are you figuring out in your life right now?",
+        "What do you do when you need to reset?",
+        "What's a friendship you've been grateful for lately?",
+        "What's something you believe that most people don't?",
+        "What's the best trip you've ever taken?",
+        "What's something small you'd never give up?",
+        "What's a lesson you learned the hard way?",
+        "Who makes you feel most like yourself?",
+        "What are you actually looking forward to right now?",
+        "What would you do with a completely free week?",
+        "What's a habit you're proud of building?",
+        "What's a dream you haven't told many people about?"
+      ]},
+    { id:'do',   label:'🎯 Do It Now', color:'#ff9e3d', color2:'#ffd23f',
+      items:[
+        "Introduce yourself to someone you haven't met yet.",
+        "Compliment someone across the room \u2014 and mean it.",
+        "Find someone wearing your favorite color. Go say hi.",
+        "Start a convo using only a question.",
+        "Swap a fun fact with the person on your left.",
+        "Get two strangers to introduce themselves to each other.",
+        "Ask someone the story behind something they're wearing.",
+        "Find someone with the same birthday month as you.",
+        "Make the group yell a two-word hype phrase together.",
+        "Take a group selfie \u2014 you pick the pose.",
+        "Get a song rec from someone and add it to a playlist.",
+        "Find whoever traveled the farthest to be here.",
+        "Teach the group a weird skill in 30 seconds.",
+        "Start the debate: is a hot dog a sandwich? Go.",
+        "Trade one cursed autocorrect story with someone new.",
+        "Ask the group for their most-used emoji \u2014 guess before they show you.",
+        "Find someone who's been to a country you haven't. Get one tip.",
+        "Give someone here a made-up superhero name.",
+        "Start two-truths-and-a-lie with the person across from you.",
+        "Get the whole group to agree on the best snack of all time.",
+        "High-five three people you haven't talked to yet.",
+        "Ask someone what they were like in high school.",
+        "Get someone to show you the last photo in their camera roll.",
+        "Ask the group: best concert or show you've ever been to?",
+        "Find your 'same energy' twin in the room and team up for one card.",
+        "Ask someone to rec you a show \u2014 no wrong answers.",
+        "Get the group to vote cats or dogs; the losers explain themselves.",
+        "Ask the person on your right about their hometown.",
+        "Start a slow clap and see who joins in.",
+        "Get someone to teach you a word in another language.",
+        "Ask the group for the worst movie they secretly love.",
+        "Find someone wearing the same shoe brand as you.",
+        "Invent a group handshake with one new person in 20 seconds."
+      ]},
+    { id:'mlt',  label:'👉 Most Likely To', color:'#ffd23f', color2:'#ff9e3d',
+      items:[
+        "\u2026become internet famous. Point now.",
+        "\u2026survive a zombie apocalypse.",
+        "\u2026start a successful business.",
+        "\u2026cry at a Pixar movie.",
+        "\u2026text back three days later.",
+        "\u2026road-trip on zero notice.",
+        "\u2026already know everyone at this party.",
+        "\u2026become a legend in the group chat.",
+        "\u2026adopt five pets.",
+        "\u2026win a dance-off.",
+        "\u2026lose their phone tonight.",
+        "\u2026give the best advice at 2am.",
+        "\u2026move to another country.",
+        "\u2026end up on a stage somehow.",
+        "\u2026be the one taking care of everyone.",
+        "\u2026accidentally become a meme.",
+        "\u2026plan the entire group trip.",
+        "\u2026fall asleep first at the sleepover.",
+        "\u2026get up and sing karaoke unprompted.",
+        "\u2026befriend the host in under five minutes.",
+        "\u2026have the most chaotic camera roll.",
+        "\u2026become everyone's unofficial therapist.",
+        "\u2026start a group chat that never dies.",
+        "\u2026show up fashionably late to everything.",
+        "\u2026end up running the whole event by accident.",
+        "\u2026become a millionaire and stay humble about it.",
+        "\u2026get recognized by a stranger somewhere random.",
+        "\u2026forget where they parked.",
+        "\u2026win trivia night single-handedly.",
+        "\u2026adopt a whole new personality on vacation.",
+        "\u2026give the best hype speech before a night out.",
+        "\u2026be late to their own party."
+      ]}
+  ];
+
+  const $ = id => document.getElementById(id);
+  const root = document.documentElement;
+  let active = 'all';
+  let bag = [];
+  let drawn = 0;
+
+  // build the pool for a category id ('all' = everything), each item tagged with its cat
+  function poolFor(id){
+    const out = [];
+    CATS.forEach(c=>{
+      if(!c.items) return;
+      if(id==='all' || c.id===id) c.items.forEach(t=> out.push({cat:c, text:t}));
+    });
+    return out;
+  }
+  function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; }
+  function refill(){ bag = shuffle(poolFor(active)); }
+
+  function setAccent(c){
+    root.style.setProperty('--accent', c.color);
+    root.style.setProperty('--accent2', c.color2);
+  }
+
+  function draw(){
+    if(bag.length===0) refill();
+    const item = bag.pop();
+    setAccent(item.cat);
+    // animate swap
+    const p = $('prompt'), t = $('tag');
+    p.classList.add('out'); t.classList.add('out');
+    setTimeout(()=>{
+      p.textContent = item.text;
+      t.textContent = item.cat.id==='all' ? 'CARD' : item.cat.label.replace(/^\S+\s/,'').toUpperCase();
+      p.classList.remove('out'); t.classList.remove('out');
+    },160);
+    drawn++;
+    $('count').textContent = 'card ' + drawn;
+    $('hint').textContent = bag.length===0 ? 'deck reshuffles next tap' : 'tap card · swipe · or hit next';
+  }
+
+  // build chips
+  const chipsWrap = $('chips');
+  CATS.forEach(c=>{
+    const b = document.createElement('button');
+    b.className='chip'+(c.id==='all'?' on':'');
+    b.textContent=c.label;
+    b.style.setProperty('--c',c.color);
+    b.dataset.id=c.id;
+    b.addEventListener('click',()=>{
+      active=c.id;
+      document.querySelectorAll('.chip').forEach(x=>{
+        const on = x.dataset.id===active;
+        x.classList.toggle('on',on);
+        x.style.background = on ? (CATS.find(k=>k.id===x.dataset.id).color) : '';
+      });
+      refill(); draw();
+    });
+    chipsWrap.appendChild(b);
+  });
+  // color the default-on chip
+  document.querySelector('.chip.on').style.background = CATS[0].color;
+
+  // interactions
+  $('card').addEventListener('click', draw);
+  $('next').addEventListener('click', draw);
+  $('card').addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();draw();} });
+  document.addEventListener('keydown', e=>{ if(e.key===' '||e.key==='ArrowRight'){e.preventDefault();draw();} });
+
+  // swipe left/right on the card
+  let sx=0, sy=0;
+  const card=$('card');
+  card.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+  card.addEventListener('touchend',e=>{
+    const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy;
+    if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy)) draw();
+  },{passive:true});
+
+  refill();
+</script>
+</body>
+</html>
